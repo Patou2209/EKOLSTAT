@@ -386,6 +386,7 @@
     function () { _sched.mark("effectifs"); });
 
   function renderAllNow() {
+    if (window.EKOL_CONV) window.EKOL_CONV.renderOverview("regime-overview", { ecoles: ecoles, classes: classes, effectifs: effectifs, pools: pools, scope: "ipp" });
     const stats = getStats();
     renderKPIs(stats);
     renderSDSummaryTable(stats);
@@ -538,6 +539,11 @@
     );
     html += '</div>';
 
+    if (window.EKOL_CONV) {
+      html += window.EKOL_CONV.sections({ ecoles: ecoles, classes: classes, effectifs: effectifs, pools: pools, scope: "ipp" }, {
+        mode: "inline", thStyle: thStyle + "font-size:11px;", tdStyle: tdStyle + "font-size:11px;", sectionStyle: sectionStyle
+      }).html;
+    }
     container.innerHTML = html;
   }
 
@@ -763,6 +769,12 @@
       buildSDSummaryRows(stats),
       thStyle, tdStyle
     );
+
+    if (window.EKOL_CONV) {
+      html += window.EKOL_CONV.sections({ ecoles: ecoles, classes: classes, effectifs: effectifs, pools: pools, scope: "ipp" }, {
+        mode: "inline", thStyle: thStyle + "font-size:10px;", tdStyle: tdStyle + "font-size:10px;", sectionStyle: sectionStyle, startNo: 8
+      }).html;
+    }
 
     // Pied de page officiel
     html += '<div style="margin-top:30px;padding-top:15px;border-top:2px solid #1762cb;display:flex;justify-content:space-between;align-items:flex-end;">';

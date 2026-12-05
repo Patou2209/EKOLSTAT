@@ -289,6 +289,7 @@
         responsable: ecole.responsable || "",
         cycle: ecole.cycle || "",
         categorie: ecole.categorie || "",
+        convention: ecole.convention || "",
         statut: ecole.statut || "actif",
         inspecteurId: ecole.inspecteurId || "",
         inspecteurNom: (insp && insp.nom) || ecole.inspecteurNom || "—",
@@ -398,6 +399,7 @@
     function () { _sched.mark("effectifs"); });
 
   function renderAllNow() {
+    if (window.EKOL_CONV) window.EKOL_CONV.renderOverview("regime-overview", { ecoles: ecoles, classes: classes, effectifs: effectifs, scope: "pool" });
     const stats = getStats();
     renderKPIs(stats);
     renderEcoleSummaryTable(stats);
@@ -538,7 +540,7 @@
       html += '<tr>';
       html += '<td><strong>' + escape(e.nom) + '</strong></td>';
       html += '<td>' + cycleLabelOf(e.cycle) + '</td>';
-      html += '<td>' + (e.categorie === "publique" ? "Publique" : e.categorie === "privee" ? "Privée" : "—") + '</td>';
+      html += '<td>' + window.EKOL_CONV.regimeLabel(e.categorie, e.convention) + '</td>';
       html += '<td>' + escape(e.inspecteurNom) + '</td>';
       html += '<td>' + fmt(e.classes) + '</td>';
       html += '<td>' + fmt(e.filles) + '</td>';
@@ -567,7 +569,7 @@
       .map(id => ({ c: classes[id], eff: effectifs[id] || {} }))
       .sort((x, y) => (x.c.sousCycle || "").localeCompare(y.c.sousCycle || "") || (x.c.niveau || 0) - (y.c.niveau || 0));
 
-    let html = '<p style="margin:0 0 10px">' + cycleLabelOf(e.cycle) + ' · ' + (e.categorie === "publique" ? "Publique" : "Privée");
+    let html = '<p style="margin:0 0 10px">' + cycleLabelOf(e.cycle) + ' · ' + window.EKOL_CONV.regimeLabel(e.categorie, e.convention);
     if (e.responsable) html += ' · Responsable : ' + escape(e.responsable);
     html += '</p>';
     html += '<table class="data-table"><thead><tr><th>Classe</th><th>Option</th><th>Filles</th><th>Garçons</th><th>Total</th><th>Handicap</th></tr></thead><tbody>';
@@ -692,6 +694,11 @@
     );
     html += '</div>';
 
+    if (window.EKOL_CONV) {
+      html += window.EKOL_CONV.sections({ ecoles: ecoles, classes: classes, effectifs: effectifs, scope: "pool" }, {
+        mode: "inline", thStyle: thStyle + "font-size:11px;", tdStyle: tdStyle + "font-size:11px;", sectionStyle: sectionStyle
+      }).html;
+    }
     container.innerHTML = html;
   }
 
@@ -944,6 +951,12 @@
       buildInspecteurSummaryRows(stats),
       thStyle, tdStyle
     );
+
+    if (window.EKOL_CONV) {
+      html += window.EKOL_CONV.sections({ ecoles: ecoles, classes: classes, effectifs: effectifs, scope: "pool" }, {
+        mode: "inline", thStyle: thStyle + "font-size:10px;", tdStyle: tdStyle + "font-size:10px;", sectionStyle: sectionStyle, startNo: 9
+      }).html;
+    }
 
     // Pied de page officiel
     html += '<div style="margin-top:30px;padding-top:15px;border-top:2px solid #1762cb;display:flex;justify-content:space-between;align-items:flex-end;">';

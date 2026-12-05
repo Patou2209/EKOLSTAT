@@ -522,6 +522,7 @@
   function renderAll() { _sched.render(); }
 
   function renderAllNow() {
+    if (window.EKOL_CONV) window.EKOL_CONV.renderOverview("regime-overview", { ecoles: ecoles, classes: classes, effectifs: effectifs, ipps: ipps, pools: pools, scope: "ige" });
     var stats = calculateStats();
     renderKPIs(stats);
     renderIppTable(stats);
@@ -685,6 +686,10 @@
     html += '<div style="' + sectionStyle + '">Cycle Court</div>';
     html += buildReportTable(['Niveau','Option','Code','Filles','Garçons','<strong>Total</strong>'], buildCycleCourtRows(s), thStyle, tdStyle, tblStyle);
 
+    if (window.EKOL_CONV) {
+      html += window.EKOL_CONV.sections(ippRegimeCtx(ippId), { mode: "inline", thStyle: thStyle, tdStyle: tdStyle, sectionStyle: sectionStyle }).html;
+    }
+
     var content = document.getElementById("ipp-stats-content");
     if (content) content.innerHTML = html;
 
@@ -696,6 +701,14 @@
 
     var modal = document.getElementById("modal-ipp-stats");
     if (modal) modal.classList.add("show");
+  }
+
+  // Contexte (écoles/pools) limité à un IPP, pour les statistiques par régime
+  function ippRegimeCtx(ippId) {
+    var e = {}, p = {};
+    for (var a in ecoles) if (ecoles.hasOwnProperty(a) && ecoles[a].ippId === ippId) e[a] = ecoles[a];
+    for (var b in pools) if (pools.hasOwnProperty(b) && pools[b].ippId === ippId) p[b] = pools[b];
+    return { ecoles: e, classes: classes, effectifs: effectifs, pools: p, scope: "ipp" };
   }
 
   function kpiMini(label, val, icon, color) {
@@ -769,6 +782,12 @@
     html += buildReportTable(['Niveau','Option','Code','Filles','Garçons','<strong>Total</strong>'], buildCycleLongRows(s), thStyle, tdStyle, tableStyle);
     html += '<div style="' + sectionStyle + '">6. CYCLE COURT</div>';
     html += buildReportTable(['Niveau','Option','Code','Filles','Garçons','<strong>Total</strong>'], buildCycleCourtRows(s), thStyle, tdStyle, tableStyle);
+
+    if (window.EKOL_CONV) {
+      html += window.EKOL_CONV.sections(ippRegimeCtx(ippId), {
+        mode: "inline", thStyle: thStyle + "font-size:10px;", tdStyle: tdStyle + "font-size:10px;", sectionStyle: sectionStyle, startNo: 7
+      }).html;
+    }
 
     // Pied de page officiel
     html += '<div style="margin-top:20px;padding-top:12px;border-top:2px solid #124ea3;display:flex;justify-content:space-between;align-items:flex-end;">';
@@ -995,6 +1014,14 @@
     html += '<h3 class="section-title" style="font-size: 14px; font-weight: bold; background: #eef5fe; padding: 6px 10px; border-left: 4px solid #1762cb; margin-bottom: 10px;">Cycle Court (1ère → 3ème Humanité)</h3>';
     html += buildReportTable(['Niveau','Option','Code','Filles','Garçons','<strong>Total</strong>'], buildCycleCourtRows(s));
     html += '</div>';
+
+    if (window.EKOL_CONV) {
+      html += window.EKOL_CONV.sections({ ecoles: ecoles, classes: classes, effectifs: effectifs, ipps: ipps, pools: pools, scope: "ige" }, {
+        mode: "inline", thStyle: 'border:1px solid #e5e7eb;padding:6px 8px;background:#f3f4f6;text-align:left;font-size:11px;',
+        tdStyle: 'border:1px solid #e5e7eb;padding:6px 8px;text-align:left;font-size:11px;',
+        sectionStyle: 'font-size: 14px; font-weight: bold; background: #eef5fe; padding: 6px 10px; border-left: 4px solid #1762cb; margin: 18px 0 10px;'
+      }).html;
+    }
 
     container.innerHTML = html;
   }
@@ -1358,6 +1385,12 @@
 
     html += '<div style="' + sectionStyle + '">5. CYCLE COURT</div>';
     html += buildPdfTable(['Niveau','Option','Code','Filles','Garçons','<strong>Total</strong>'], buildCycleCourtRows(stats), thStyle, tdStyle);
+
+    if (window.EKOL_CONV) {
+      html += window.EKOL_CONV.sections({ ecoles: ecoles, classes: classes, effectifs: effectifs, ipps: ipps, pools: pools, scope: "ige" }, {
+        mode: "inline", thStyle: thStyle + "font-size:10px;", tdStyle: tdStyle + "font-size:10px;", sectionStyle: sectionStyle, startNo: 6
+      }).html;
+    }
 
     // Pied de page officiel
     html += '<div style="margin-top:30px;padding-top:15px;border-top:2px solid #124ea3;display:flex;justify-content:space-between;align-items:flex-end;">';

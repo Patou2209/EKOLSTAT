@@ -217,6 +217,7 @@
         responsable: ecole.responsable || "",
         cycle: ecole.cycle || "",
         categorie: ecole.categorie || "",
+        convention: ecole.convention || "",
         classes: 0, eleves: 0, filles: 0, garcons: 0
       };
     }
@@ -312,6 +313,7 @@
     function () { _sched.mark("effectifs"); });
 
   function renderAllNow() {
+    if (window.EKOL_CONV) window.EKOL_CONV.renderOverview("regime-overview", { ecoles: ecoles, classes: classes, effectifs: effectifs, scope: "inspecteur" });
     const stats = getStats();
     renderKPIs(stats);
     renderEcoleSummaryTable(stats);
@@ -335,8 +337,8 @@
   function cycleLabelOf(c) {
     return c === "maternelle" ? "Maternelle" : c === "primaire" ? "Primaire" : c === "secondaire" ? "Secondaire" : "—";
   }
-  function regimeLabelOf(c) {
-    return c === "publique" ? "Publique" : c === "privee" ? "Privée" : "—";
+  function regimeLabelOf(c, conv) {
+    return window.EKOL_CONV.regimeLabel(c, conv);
   }
 
   function renderEcoleSummaryTable(stats) {
@@ -357,7 +359,7 @@
       html += '<tr>';
       html += '<td><strong>' + escape(s.nom) + '</strong></td>';
       html += '<td>' + cycleLabelOf(s.cycle) + '</td>';
-      html += '<td>' + regimeLabelOf(s.categorie) + '</td>';
+      html += '<td>' + regimeLabelOf(s.categorie, s.convention) + '</td>';
       html += '<td>' + fmt(s.classes) + '</td>';
       html += '<td>' + fmt(s.filles) + ' (' + pct(s.filles, s.eleves) + ')</td>';
       html += '<td>' + fmt(s.garcons) + ' (' + pct(s.garcons, s.eleves) + ')</td>';
@@ -387,7 +389,7 @@
       html += '<td><strong>' + escape(s.nom) + '</strong></td>';
       html += '<td>' + escape(s.responsable || "-") + '</td>';
       html += '<td>' + cycleLabelOf(s.cycle) + '</td>';
-      html += '<td>' + regimeLabelOf(s.categorie) + '</td>';
+      html += '<td>' + regimeLabelOf(s.categorie, s.convention) + '</td>';
       html += '<td>' + fmt(s.classes) + '</td>';
       html += '<td>' + fmt(s.eleves) + '</td>';
       html += '<td><div class="row-actions">';
@@ -453,7 +455,7 @@
   let wz = newWz();
   let rowSeq = 0;
   function newWz() {
-    return { step: 1, editId: null, cycle: "", nom: "", code: "", responsable: "", categorie: "", rows: [], removedIds: [] };
+    return { step: 1, editId: null, cycle: "", nom: "", code: "", responsable: "", categorie: "", convention: "", rows: [], removedIds: [] };
   }
   function newRow(p) {
     return Object.assign({ key: "r" + (++rowSeq), id: null, sousCycle: "", niveau: "", optionCode: "", handicap: 0, filles: 0, garcons: 0 }, p || {});
@@ -508,7 +510,7 @@
       });
     wz = Object.assign(newWz(), {
       step: 2, editId: id, cycle: e.cycle || "", nom: e.nom || "", code: e.code || "",
-      responsable: e.responsable || "", categorie: e.categorie || "", rows: rows
+      responsable: e.responsable || "", categorie: e.categorie || "", convention: e.convention || "", rows: rows
     });
     renderWizard();
     showView("form");
@@ -551,6 +553,8 @@
     $("ecole-code").value = wz.code;
     $("ecole-responsable").value = wz.responsable;
     $("ecole-categorie").value = wz.categorie;
+    window.EKOL_CONV.fillSelect($("ecole-convention"), wz.convention);
+    $("field-convention").classList.toggle("hidden", wz.categorie !== "publique");
     $("wz-cycle-badge").textContent = wz.cycle ? "École " + cycleLabelOf(wz.cycle).toLowerCase() : "";
 
     // Étape 3 : classes
@@ -619,7 +623,7 @@
     let html = '<div class="wz-recap-meta">';
     html += '<div><span>École</span><strong>' + escape(wz.nom) + '</strong></div>';
     html += '<div><span>Type</span><strong>' + cycleLabelOf(wz.cycle) + '</strong></div>';
-    html += '<div><span>Régime</span><strong>' + regimeLabelOf(wz.categorie) + '</strong></div>';
+    html += '<div><span>Régime</span><strong>' + regimeLabelOf(wz.categorie, wz.convention) + '</strong></div>';
     html += '<div><span>Code</span><strong>' + escape(wz.code || "—") + '</strong></div>';
     html += '<div><span>Responsable</span><strong>' + escape(wz.responsable || "—") + '</strong></div>';
     html += '</div>';
@@ -642,6 +646,7 @@
     if (n >= 2) {
       if (!wz.nom.trim()) { toast("Le nom de l'école est obligatoire.", "error"); return 2; }
       if (!wz.categorie) { toast("Choisissez le régime (publique ou privée).", "error"); return 2; }
+      if (wz.categorie === "publique" && !window.EKOL_CONV.isValidConvention(wz.convention)) { toast("École publique : choisissez la convention (ou « Non conventionnée »).", "error"); return 2; }
     }
     if (n >= 3) {
       if (!wz.rows.length) { toast("Ajoutez au moins une classe.", "error"); return 3; }
@@ -730,6 +735,16 @@
       el.addEventListener("input", function () { wz[p[1]] = el.value; saveDraft(); });
       el.addEventListener("change", function () { wz[p[1]] = el.value; saveDraft(); });
     });
+
+    // Régime → convention (visible uniquement pour une école publique)
+    window.EKOL_CONV.fillSelect($("ecole-convention"), wz.convention);
+    $("ecole-categorie").addEventListener("change", function () {
+      if (wz.categorie !== "publique") wz.convention = "";
+      $("field-convention").classList.toggle("hidden", wz.categorie !== "publique");
+      if (wz.categorie === "publique") window.EKOL_CONV.fillSelect($("ecole-convention"), wz.convention);
+      saveDraft();
+    });
+    $("ecole-convention").addEventListener("change", function () { wz.convention = $("ecole-convention").value; saveDraft(); });
 
     // Étape 3 : lignes de classes (délégation)
     const box = $("classe-rows");
@@ -835,6 +850,7 @@
       u[eb + "responsable"] = wz.responsable.trim();
       u[eb + "cycle"] = wz.cycle;
       u[eb + "categorie"] = wz.categorie;
+      u[eb + "convention"] = wz.categorie === "publique" ? wz.convention : null;
       u[eb + "inspecteurId"] = currentInspId;
       u[eb + "inspecteurNom"] = currentProfile.nomEntite || "";
       u[eb + "poolId"] = currentPoolId;
@@ -944,6 +960,11 @@
     );
     html += '</div>';
 
+    if (window.EKOL_CONV) {
+      html += window.EKOL_CONV.sections({ ecoles: ecoles, classes: classes, effectifs: effectifs, scope: "inspecteur" }, {
+        mode: "inline", thStyle: thStyle + "font-size:11px;", tdStyle: tdStyle + "font-size:11px;", sectionStyle: sectionStyle
+      }).html;
+    }
     container.innerHTML = html;
   }
 
@@ -1171,6 +1192,12 @@
       buildEcoleSummaryRows(stats),
       thStyle, tdStyle
     );
+
+    if (window.EKOL_CONV) {
+      html += window.EKOL_CONV.sections({ ecoles: ecoles, classes: classes, effectifs: effectifs, scope: "inspecteur" }, {
+        mode: "inline", thStyle: thStyle + "font-size:10px;", tdStyle: tdStyle + "font-size:10px;", sectionStyle: sectionStyle, startNo: 8
+      }).html;
+    }
 
     // Pied de page officiel
     html += '<div style="margin-top:30px;padding-top:15px;border-top:2px solid #1762cb;display:flex;justify-content:space-between;align-items:flex-end;">';

@@ -851,6 +851,7 @@
       u[eb + "cycle"] = wz.cycle;
       u[eb + "categorie"] = wz.categorie;
       u[eb + "convention"] = wz.categorie === "publique" ? wz.convention : null;
+      u[eb + "conventionCode"] = wz.categorie === "publique" ? (window.EKOL_CONV.conventionNum(wz.convention) || null) : null;
       u[eb + "inspecteurId"] = currentInspId;
       u[eb + "inspecteurNom"] = currentProfile.nomEntite || "";
       u[eb + "poolId"] = currentPoolId;

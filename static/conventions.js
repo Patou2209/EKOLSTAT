@@ -7,18 +7,23 @@
 (function () {
   "use strict";
 
-  var LIST = [
-    { code: "non_conventionnee", label: "Non conventionnée",            short: "Non conv." },
-    { code: "catholique",        label: "Conventionnée catholique",     short: "Cath." },
-    { code: "protestante",       label: "Conventionnée protestante",    short: "Prot." },
-    { code: "kimbanguiste",      label: "Conventionnée kimbanguiste",   short: "Kimb." },
-    { code: "islamique",         label: "Conventionnée islamique",      short: "Isl." },
-    { code: "salutiste",         label: "Conventionnée salutiste",      short: "Salut." },
-    { code: "fraternite",        label: "Conventionnée de la Fraternité", short: "Frat." },
-    { code: "lumiere",           label: "Conventionnée Lumière",        short: "Lum." },
-    { code: "mennonite",         label: "Conventionnée mennonite",      short: "Menn." },
-    { code: "reveil",            label: "Conventionnée Réveil",         short: "Réveil" }
+  // Chaque convention a un code (comme les options) : "01 - Non conventionnée", etc.
+  // `code` = identifiant stocké en base ; `num` = code numérique officiel ; `display` = "02 - Conventionnée catholique".
+  var RAW = [
+    ["01", "non_conventionnee", "Non conventionnée"],
+    ["02", "catholique",        "Conventionnée catholique"],
+    ["03", "protestante",       "Conventionnée protestante"],
+    ["04", "kimbanguiste",      "Conventionnée kimbanguiste"],
+    ["05", "islamique",         "Conventionnée islamique"],
+    ["06", "salutiste",         "Conventionnée salutiste"],
+    ["07", "fraternite",        "Conventionnée de la Fraternité"],
+    ["08", "lumiere",           "Conventionnée Lumière"],
+    ["09", "mennonite",         "Conventionnée mennonite"],
+    ["10", "reveil",            "Conventionnée Réveil"]
   ];
+  var LIST = RAW.map(function (r) {
+    return { num: r[0], code: r[1], label: r[2], short: r[0], display: r[0] + " - " + r[2] };
+  });
   var BY_CODE = {};
   LIST.forEach(function (c) { BY_CODE[c.code] = c; });
 
@@ -35,7 +40,8 @@
   }
 
   function isValidConvention(code) { return !!BY_CODE[code]; }
-  function conventionLabel(code) { return BY_CODE[code] ? BY_CODE[code].label : ""; }
+  function conventionLabel(code) { return BY_CODE[code] ? BY_CODE[code].display : ""; }
+  function conventionNum(code) { return BY_CODE[code] ? BY_CODE[code].num : ""; }
 
   // Clé de régime d'une école
   function regimeKey(e) {
@@ -49,7 +55,7 @@
   function regimeLabel(categorie, convention) {
     if (categorie === "privee") return "Privée";
     if (categorie === "publique") {
-      return BY_CODE[convention] ? "Publique · " + BY_CODE[convention].label : "Publique";
+      return BY_CODE[convention] ? "Publique · " + BY_CODE[convention].display : "Publique";
     }
     return "—";
   }
@@ -66,7 +72,7 @@
     if (!select) return;
     var h = '<option value="">Sélectionner la convention</option>';
     LIST.forEach(function (c) {
-      h += '<option value="' + c.code + '">' + esc(c.label) + '</option>';
+      h += '<option value="' + c.code + '">' + esc(c.display) + '</option>';
     });
     select.innerHTML = h;
     select.value = selected || "";
@@ -209,7 +215,7 @@
       rows.push({ strong: strong, cells: [lab, fmt(b.ecoles), fmt(b.classes), fmt(b.filles), fmt(b.garcons), fmt(b.eleves), fmt(b.handicap), pct(b.handicap, b.eleves)] });
     }
     row("Écoles publiques", pub, true);
-    LIST.forEach(function (c) { row(c.label, agg.byRegime[c.code] || bucket(), false, true); });
+    LIST.forEach(function (c) { row(c.display, agg.byRegime[c.code] || bucket(), false, true); });
     if (agg.byRegime[KEY_PUB_NR]) row("Convention non renseignée", agg.byRegime[KEY_PUB_NR], false, true);
     row("Écoles privées", agg.byRegime[KEY_PRIVEE] || bucket(), true);
     if (agg.byRegime[KEY_NR]) row("Régime non renseigné", agg.byRegime[KEY_NR], false);
@@ -225,7 +231,7 @@
   function groupRegimeTable(groups, st, firstLabel) {
     var hasNr = groups.some(function (g) { return g.data.regimes[KEY_PUB_NR] || g.data.regimes[KEY_NR]; });
     var headers = [{ label: firstLabel }, { label: "Publiques", num: 1, title: "Total des écoles publiques" }];
-    LIST.forEach(function (c) { headers.push({ label: c.short, num: 1, title: c.label }); });
+    LIST.forEach(function (c) { headers.push({ label: c.short, num: 1, title: c.display }); });
     if (hasNr) headers.push({ label: "Non préc.", num: 1, title: "Convention ou régime non renseigné" });
     headers.push({ label: "Privées", num: 1 });
     headers.push({ label: "Total", num: 1 });
@@ -249,7 +255,9 @@
     tc.push(fmt((tot.regimes[KEY_PRIVEE] || {}).ecoles));
     tc.push(fmt(tot.total.ecoles));
     rows.push({ strong: true, cells: tc });
-    return table(st, headers, rows);
+    var legend = '<p style="font-size:' + (st.ui ? '12px' : '10px') + ';color:#6b7280;margin:-8px 0 14px;">Codes : ' +
+      LIST.map(function (c) { return esc(c.display); }).join(" · ") + '</p>';
+    return table(st, headers, rows) + legend;
   }
 
   // Tableau élèves / handicap par groupe
@@ -327,7 +335,7 @@
     h += '</div>';
     h += '<div class="kpi-grid">';
     LIST.forEach(function (c) {
-      h += '<div class="mini-card"><span class="mini-label"><i class="fas fa-church"></i> ' + esc(c.label) + '</span><span class="mini-value">' +
+      h += '<div class="mini-card"><span class="mini-label"><i class="fas fa-church"></i> ' + esc(c.display) + '</span><span class="mini-value">' +
         fmt((agg.byRegime[c.code] || {}).ecoles) + '</span></div>';
     });
     if (agg.byRegime[KEY_PUB_NR]) {
@@ -393,6 +401,7 @@
     LIST: LIST,
     isValidConvention: isValidConvention,
     conventionLabel: conventionLabel,
+    conventionNum: conventionNum,
     regimeKey: regimeKey,
     regimeLabel: regimeLabel,
     keyLabel: keyLabel,
